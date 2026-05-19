@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظومة الفراهيدي الأكاديمية الشاملة للتحكم</title>
+    <style>
+        :root {
+            --bologna-blue: #1a73e8;
+            --primary-blue: #1e3a8a;
+            --dark-slate: #0f172a;
+            --bg-light: #f8fafc;
+            --border-color: #cbd5e1;
+            --success: #16a34a;
+            --danger: #dc2626;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0; padding: 0; background-color: #cbd5e1; color: #334155;
+            display: flex; flex-direction: column; align-items: center; padding: 20px 0; gap: 20px;
+        }
+
+        .main-frame {
+            width: 1350px; height: 820px; background-color: white;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.2); border-radius: 12px;
+            overflow: hidden; position: relative; display: flex; flex-direction: column;
+        }
+
+        /* شاشة تسجيل الدخول */
+        .login-screen {
+            display: flex; justify-content: center; align-items: center; height: 100%;
+            background: linear-gradient(135px, var(--primary-blue), var(--dark-slate));
+        }
+
+        .login-card {
+            background: white; padding: 40px; border-radius: 12px; width: 100%; max-width: 400px; text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        .login-tabs { display: flex; border-bottom: 2px solid #e2e8f0; margin-bottom: 20px; }
+        .login-tab { flex: 1; padding: 10px; cursor: pointer; font-weight: bold; color: #64748b; }
+        .login-tab.active { color: var(--primary-blue); border-bottom: 3px solid var(--primary-blue); }
+
+        /* الهيدر الرئيسي */
+        .main-header {
+            background-color: white; border-bottom: 2px solid var(--border-color);
+            padding: 10px 40px; display: flex; justify-content: space-between; align-items: center; height: 75px; flex-shrink: 0;
+        }
+
+        .header-brand { font-weight: bold; color: var(--primary-blue); font-size: 18px; }
+        .user-meta { display: flex; align-items: center; gap: 15px; font-size: 13px; }
+        .btn-logout { background-color: var(--danger); color: white; border: none; padding: 5px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+
+        /* شريط فلاتر الطالب العلوي */
+        .student-nav {
+            background-color: #f1f5f9; padding: 12px 40px; display: flex; gap: 20px; align-items: center; border-bottom: 1px solid var(--border-color);
+        }
+        .student-nav select { padding: 8px 15px; border-radius: 6px; border: 1px solid var(--border-color); font-family: inherit; font-weight: bold; }
+
+        /* منطقة المحتوى والتقسيمات */
+        .workspace { flex-grow: 1; padding: 25px 40px; display: grid; grid-template-columns: 360px 1fr; gap: 25px; overflow: hidden; }
+        .scrollable-panel { display: flex; flex-direction: column; gap: 20px; overflow-y: auto; padding: 5px; }
+        
+        .box-card { background: white; border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .box-card h3 { margin: 0 0 15px 0; font-size: 15px; color: var(--primary-blue); border-bottom: 1px solid #f1f5f9; padding-bottom: 8px; }
+
+        .input-group { margin-bottom: 12px; text-align: right; }
+        .input-group label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 5px; color: #475569; }
+        .input-group input, .input-group select { width: 100%; padding: 9px; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; font-family: inherit; }
+
+        .btn-block { width: 100%; padding: 11px; background-color: var(--bologna-blue); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .btn-block:hover { background-color: #1557b0; }
+
+        /* كروت المقررات */
+        .cards-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+        .sub-card { background: white; border-radius: 8px; border: 1px solid var(--border-color); overflow: hidden; display: flex; flex-direction: column; }
+        .sub-card-head { background-color: var(--bologna-blue); color: white; padding: 10px; text-align: center; font-weight: bold; font-size: 14px; }
+        .sub-card-body { padding: 15px; font-size: 12px; line-height: 1.8; text-align: right; }
+        .sub-card-foot { border-top: 1px solid #f1f5f9; padding: 10px 15px; display: flex; justify-content: space-between; font-weight: bold; font-size: 12px; background-color: #f8fafc; }
+
+        /* نتائج التفاصيل التكوينية */
+        .eval-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+        .mid-badge { background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+        .mid-val { font-size: 20px; font-weight: bold; color: var(--bologna-blue); }
+
+        /* وثيقة الشهادة النهائية المطابقة */
+        .transcript-overlay {
+            display: none; background-color: white; width: 100%; height: 100%; overflow-y: auto; padding: 40px; box-sizing: border-box; position: absolute; top: 0; left: 0; z-index: 200;
+        }
+
+        .cert-top { display: flex; justify-content: space-between; align-items: start; margin-bottom: 15px; }
+        .cert-top-right { text-align: right; font-size: 12px; font-weight: bold; line-height: 1.7; }
+        .cert-logo { text-align: center; }
+        .cert-logo img { width: 75px; height: auto; }
+        .cert-top-left { text-align: left; font-size: 12px; font-weight: bold; }
+
+        .cert-main-title { text-align: center; margin-bottom: 15px; }
+        .cert-main-title h2 { font-size: 20px; color: var(--primary-blue); margin: 0; }
+
+        .stud-container { display: flex; border: 2px solid #000; margin-bottom: 15px; }
+        .stud-lbl { background-color: #e2e8f0; padding: 10px; font-weight: bold; border-left: 2px solid #000; width: 150px; text-align: center; }
+        .stud-val { padding: 10px; font-weight: bold; flex-grow: 1; text-align: right; }
+
+        table.cert-table { width: 100%; border-collapse: collapse; text-align: center; }
+        table.cert-table th, table.cert-table td { border: 1px solid #000; padding: 10px; font-weight: bold; font-size: 14px; }
+        table.cert-table th { background-color: #e2e8f0; }
+
+        .cert-bottom { margin-top: 50px; display: flex; justify-content: space-between; padding: 0 30px; font-weight: bold; font-size: 13px; }
+
+        @media print {
+            body { background: none; padding: 0; }
+            .main-frame { box-shadow: none; width: 100%; height: auto; }
+            .no-print { display: none !important; }
+            .transcript-overlay { display: block !important; position: static; }
+        }
+
+        table.adm-table { width: 100%; border-collapse: collapse; text-align: right; }
+        table.adm-table th, table.adm-table td { padding: 10px; border-bottom: 1px solid var(--border-color); font-size: 13px; }
+        table.adm-table th { background-color: #f1f5f9; }
+    </style>
+</head>
+<body>
+
+<div class="main-frame" id="appWindow">
+    
+    <div class="login-screen" id="loginScreen">
+        <div class="login-card">
+            <h2>بوابة مسار بولونيا الأكاديمية</h2>
+            <div class="login-tabs">
+                <div class="login-tab active" id="tabStud" onclick="toggleLoginTab('student')">حساب الطالب</div>
+                <div class="login-tab" id="tabMainAdm" onclick="switchLoginTabAdmin()">لوحة الكنترول</div>
+            </div>
+            <div class="input-group">
+                <label id="lblUser">الرقم الجامعي للطالب (ID):</label>
+                <input type="text" id="authUid" placeholder="أدخل الرقم المعرّف" value="202605">
+            </div>
+            <div class="input-group">
+                <label>كلمة المرور (Password):</label>
+                <input type="password" id="authPass" placeholder="••••••••" value="1234">
+            </div>
+            <button class="btn-block" onclick="processLogin()">تسجيل الدخول</button>
+        </div>
+    </div>
+
+    <div id="studentDashboard" style="display:none; height:100%; flex-direction:column;">
+        <header class="main-header no-print">
+            <div class="header-brand">جامعة الفراهيدي - بوابة المقررات الإلكترونية</div>
+            <div class="user-meta">
+                <span>الطالب: <strong id="lblStName">--</strong> (ID: <span id="lblStId">--</span>)</span>
+                <button class="btn-logout" onclick="performLogout()">خروج</button>
+            </div>
+        </header>
+        <div class="student-nav no-print">
+            <label>المرحلة الدراسية:</label>
+            <select id="selStage" onchange="loadStudentView()">
+                <option value="1">المرحلة الاولى</option>
+                <option value="2">المرحلة الثانية</option>
+                <option value="3">المرحلة الثالثة</option>
+                <option value="4">المرحلة الرابعة</option>
+            </select>
+            <label>الفصل الدراسي:</label>
+            <select id="selSem" onchange="loadStudentView()"><option value="1">الفصل الاول</option><option value="2" selected>الفصل الثاني</option></select>
+            <button class="btn-logout" style="background-color: var(--success); margin-right: auto;" onclick="showAcademicCertificate()">🎓 استعراض وثيقة النتائج</button>
+        </div>
+        <div class="workspace no-print">
+            <aside class="scrollable-panel">
+                <div class="box-card" style="border-top: 4px solid var(--bologna-blue);">
+                    <h3>📊 تفاصيل التقييم التكويني</h3>
+                    <div style="font-size:12px; font-weight:bold; margin-bottom:10px;">المقرر النشط: <span id="stActiveSub" style="color:var(--bologna-blue)">--</span></div>
+                    <div class="eval-row"><span>Quizzes الاختبارات</span><strong>مرصودة</strong></div>
+                    <div class="eval-row"><span>Projects المشاريع</span><strong>مرصودة</strong></div>
+                    <div class="eval-row"><span>Online assignments واجبات بيتية</span><strong>مرصودة</strong></div>
+                    <div class="eval-row"><span>Reports تقارير</span><strong>مرصودة</strong></div>
+                    <div class="mid-badge"><span>درجة نصف الفصل:</span><span class="mid-val" id="stMidVal">0.0 <span style="font-size:11px; color:#64748b;">/ 10.0</span></span></div>
+                    <div class="mid-badge" style="margin-top:5px;"><span>السعي التكويني الكلي:</span><span class="mid-val" id="stFormativeVal" style="color:var(--success);">0.0 <span style="font-size:11px; color:#64748b;">/ 40.0</span></span></div>
+                </div>
+            </aside>
+            <main class="scrollable-panel"><div class="cards-layout" id="stCardsArea"></div></main>
+        </div>
+
+        <div class="transcript-overlay" id="transcriptZone">
+            <div class="no-print" style="margin-bottom:20px; text-align:left;">
+                <button class="btn-logout" style="background-color:#64748b;" onclick="closeAcademicCertificate()">إغلاق</button>
+                <button class="btn-logout" style="background-color:var(--success); margin-right:10px;" onclick="window.print()">طباعة / كـ PDF</button>
+            </div>
+            <div class="transcript-paper">
+                <div class="cert-top">
+                    <div class="cert-top-right">
+                        <div>جمهورية العراق</div>
+                        <div>وزارة التعليم العالي والبحث العلمي</div>
+                        <div id="certStageTitle">المرحلة الاولى</div>
+                        <div id="certSemTitle">الفصل الثاني</div>
+                        <div>2023-2024</div>
+                    </div>
+                    <div class="cert-logo">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Farahidi_university_logo.png" alt="Farahidi Logo">
+                        <div style="font-weight:bold; font-size:14px; margin-top:5px;">جامعة الفراهيدي</div>
+                        <div style="font-size:12px;">الكلية التقنية الهندسية</div>
+                        <div style="font-size:12px;">هندسة تقنيات الاتصالات</div>
+                    </div>
+                    <div class="cert-top-left">
+                        <div>النتائج النهائية</div>
+                        <div>مسار بولونيا المعتمد</div>
+                        <div>الدراسة: المسائية</div>
+                    </div>
+                </div>
+                <div class="cert-main-title"><h2>كشف الدرجات الأكاديمي الموحد</h2></div>
+                <div class="stud-container"><div class="stud-lbl">اسم الطالب</div><div class="stud-val" id="certSname">سرمد علاء محمد</div></div>
+                <table class="cert-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 150px;">رمز المادة</th>
+                            <th>المادة</th>
+                            <th style="width: 120px;">التقدير</th>
+                            <th style="width: 160px;">المحاولة الامتحانية</th>
+                            <th style="width: 150px;">ملاحظات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="certRowsBody"></tbody>
+                </table>
+                <div class="cert-bottom"><div>لجنة الكنترول الفرعية للكلية</div><div>عمادة الكلية التقنية الهندسية</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="adminDashboard" style="display:none; height:100%; flex-direction:column;">
+        <header class="main-header">
+            <div class="header-brand">🛠️ لوحة تحكم الكنترول العام | إدارة ملفات الطلاب ورصد الدرجات</div>
+            <button class="btn-logout" onclick="performLogout()">قفل السيستم</button>
+        </header>
+        <div class="workspace">
+            <aside class="scrollable-panel">
+                <div class="box-card">
+                    <h3>👤 إنشاء حسابات الطلاب الجدد</h3>
+                    <div class="input-group"><label>الرقم الجامعي (ID):</label><input type="text" id="admNewId" placeholder="مثال: 202605"></div>
+                    <div class="input-group"><label>اسم الطالب الكامل:</label><input type="text" id="admNewName" placeholder="سرمد علاء محمد"></div>
+                    <div class="input-group"><label>كلمة المرور للولوُج:</label><input type="password" id="admNewPass" placeholder="تعيين باسورد للطالب"></div>
+                    <button class="btn-block" style="background-color: var(--success);" onclick="adminCreateStudent()">إنشاء وتثبيت الحساب</button>
+                </div>
+                <div class="box-card">
+                    <h3>📥 رصد وتعديل الدرجات والفاينل</h3>
+                    <div class="input-group"><label>اختر الطالب المستهدف:</label><select id="admSelectStudent" onchange="adminSyncTable()"><option value="">-- اختر طالب --</option></select></div>
+                    <div class="input-group">
+                        <label>المرحلة والفصل الدراسي:</label>
+                        <div style="display:flex; gap:10px;">
+                            <select id="admStage">
+                                <option value="1">المرحلة 1</option>
+                                <option value="2">المرحلة 2</option>
+                                <option value="3">المرحلة 3</option>
+                                <option value="4">المرحلة 4</option>
+                            </select>
+                            <select id="admSem"><option value="1">فصل 1</option><option value="2">فصل 2</option></select>
+                        </div>
+                    </div>
+                    <div class="input-group"><label>المادة ورمزها:</label><input type="text" id="admSubName" placeholder="معامل"><input type="text" id="admSubCode" placeholder="AFU11212" style="margin-top:5px;"></div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;"><div class="input-group"><label>تكويني /40:</label><input type="number" id="admFormative" placeholder="0-40"></div><div class="input-group"><label>نصف /10:</label><input type="number" id="admMid" placeholder="0-10"></div></div>
+                    <div class="input-group"><label style="color:var(--primary-blue)">الامتحان النهائي (Final) /50:</label><input type="number" id="admFinal" placeholder="0-50" style="border:2px solid var(--bologna-blue);"></div>
+                    <button class="btn-block" onclick="adminSaveGrades()">حفظ ورصد السجل</button>
+                </div>
+            </aside>
+            <main class="scrollable-panel">
+                <div class="box-card">
+                    <h3>📋 جدول المواد المرصودة حالياً بالنظام</h3>
+                    <table class="adm-table">
+                        <thead style="background:#f1f5f9;"><tr><th>الطالب</th><th>المرحلة-الفصل</th><th>المادة</th><th>التكويني</th><th>النصف</th><th>النهائي</th><th>المجموع</th><th>إجراء</th></tr></thead>
+                        <tbody id="admTableRows"></tbody>
+                    </table>
+                </div>
+            </main>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let currentRole = 'student';
+    let activeStudent = null;
+
+    let systemDb = JSON.parse(localStorage.getItem('bologna_system_v8')) || {
+        studentsList: [
+            { id: "202605", name: "سرمد علاء محمد", pass: "1234", grades: [
+                { stage: 1, sem: 2, name: "دوائر كهربائية المتناوبة", code: "AFU11209", formative: 31.0, midterm: 9.0, final: 42 },
+                { stage: 1, sem: 2, name: "معامل", code: "AFU11212", formative: 34.0, midterm: 8.5, final: 45 },
+                { stage: 1, sem: 2, name: "الرياضيات 2", code: "AFU11208", formative: 29.0, midterm: 7.0, final: 38 },
+                { stage: 1, sem: 2, name: "رقمية", code: "AFU11210", formative: 33.0, midterm: 9.5, final: 44 },
+                { stage: 1, sem: 2, name: "الدوائر الإلكترونية", code: "AFU11211", formative: 30.0, midterm: 8.0, final: 35 },
+                { stage: 1, sem: 2, name: "حقوق انسان والديمقراطية", code: "AFU11207", formative: 35.0, midterm: 9.0, final: 41 },
+                { stage: 1, sem: 2, name: "اللغة العربية", code: "AFU11213", formative: 36.0, midterm: 10.0, final: 48 }
+            ]}
+        ]
+    };
+
+    function toggleLoginTab(role) {
+        currentRole = role;
+        document.querySelectorAll('.login-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('tabStud').classList.add('active');
+        document.getElementById('lblUser').innerText = "الرقم الجامعي للطالب (ID):";
+    }
+
+    function switchLoginTabAdmin() {
+        currentRole = 'admin';
+        document.querySelectorAll('.login-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('tabMainAdm').classList.add('active');
+        document.getElementById('lblUser').innerText = "رمز هوية المشرف أو الإدارة:";
+    }
+
+    function processLogin() {
+        const uid = document.getElementById('authUid').value.trim();
+        const upass = document.getElementById('authPass').value.trim();
+
+        if (currentRole === 'admin') {
+            if (uid === "admin" && upass === "1234") {
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('adminDashboard').style.display = 'flex';
+                adminRefreshSelectors();
+            } else { alert("رمز هوية الكنترول غير صحيح!"); }
+        } else {
+            let match = systemDb.studentsList.find(s => s.id === uid && s.pass === upass);
+            if (match) {
+                activeStudent = match;
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('studentDashboard').style.display = 'flex';
+                document.getElementById('lblStName').innerText = match.name;
+                document.getElementById('lblStId').innerText = match.id;
+                loadStudentView();
+            } else { alert("خطأ في الرقم الجامعي أو الباسورد!"); }
+        }
+    }
+
+    function performLogout() {
+        activeStudent = null;
+        document.getElementById('authUid').value = ""; document.getElementById('authPass').value = "";
+        document.getElementById('loginScreen').style.display = 'flex';
+        document.getElementById('adminDashboard').style.display = 'none';
+        document.getElementById('studentDashboard').style.display = 'none';
+    }
+
+    function loadStudentView() {
+        const stage = parseInt(document.getElementById('selStage').value);
+        const sem = parseInt(document.getElementById('selSem').value);
+        const container = document.getElementById('stCardsArea');
+        container.innerHTML = "";
+
+        let myGrades = activeStudent.grades.filter(g => g.stage === stage && g.sem === sem);
+
+        if(myGrades.length === 0) {
+            container.innerHTML = "<div style='color:#64748b; font-style:italic; padding:15px;'>لم يتم رصد مقررات لك في هذا الفصل الدراسي بعد...</div>";
+            document.getElementById('stActiveSub').innerText = "--";
+            document.getElementById('stMidVal').innerText = "0.0";
+            document.getElementById('stFormativeVal').innerText = "0.0";
+            return;
+        }
+
+        myGrades.forEach((g, idx) => {
+            container.innerHTML += `
+                <div class="sub-card">
+                    <div class="sub-card-head">المقررات الدراسية</div>
+                    <div class="sub-card-body">
+                        <div>اسم المقرر: <strong>${g.name}</strong></div>
+                        <div>رمز المقرر: <strong>${g.code}</strong></div>
+                        <div>نوع التسجيل: <strong>حضوراً و امتحاناً</strong></div>
+                    </div>
+                    <div class="sub-card-foot">
+                        <span class="link-detail" onclick="syncDetailPanel('${g.name}', ${g.midterm}, ${g.formative})">📊 التفاصيل</span>
+                        <span style="color:#64748b;">الدرجات 📊</span>
+                    </div>
+                </div>
+            `;
+        });
+        syncDetailPanel(myGrades[0].name, myGrades[0].midterm, myGrades[0].formative);
+    }
+
+    function syncDetailPanel(name, mid, form) {
+        document.getElementById('stActiveSub').innerText = name;
+        document.getElementById('stMidVal').innerHTML = `${mid.toFixed(1)} <span style="font-size:11px; color:#64748b;">/ 10.0</span>`;
+        document.getElementById('stFormativeVal').innerHTML = `${form.toFixed(1)} <span style="font-size:11px; color:#64748b;">/ 40.0</span>`;
+    }
+
+    function showAcademicCertificate() {
+        const stage = parseInt(document.getElementById('selStage').value);
+        const sem = parseInt(document.getElementById('selSem').value);
+        const stagesAr = ["الأولى", "الثانية", "الثالثة", "الرابعة"];
+        const semAr = ["الأول", "الثاني"];
+        
+        document.getElementById('certStageTitle').innerText = "المرحلة " + stagesAr[stage-1];
+        document.getElementById('certSemTitle').innerText = "الفصل " + semAr[sem-1];
+        document.getElementById('certSname').innerText = activeStudent.name;
+
+        const tbody = document.getElementById('certRowsBody');
+        tbody.innerHTML = "";
+
+        let filtered = activeStudent.grades.filter(g => g.stage === stage && g.sem === sem);
+        filtered.forEach(g => {
+            const sum = g.formative + g.midterm + g.final;
+            
+            let appreciation = "مقبول";
+            if(sum >= 90) appreciation = "امتياز"; 
+            else if(sum >= 80) appreciation = "جيد جداً"; 
+            else if(sum >= 70) appreciation = "جيد"; 
+            else if(sum >= 60) appreciation = "متوسط";
+            else if(sum < 50) appreciation = "راسب";
+            
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>${g.code}</strong></td>
+                    <td style="text-align:right; padding-right:15px;">${g.name}</td>
+                    <td>${appreciation}</td>
+                    <td>الاولى</td>
+                    <td>ناجح</td>
+                </tr>
+            `;
+        });
+
+        document.getElementById('transcriptZone').style.display = 'block';
+    }
+
+    function closeAcademicCertificate() { document.getElementById('transcriptZone').style.display = 'none'; }
+
+    // ================== شؤون الأدمن والكنترول ==================
+    function adminCreateStudent() {
+        const id = document.getElementById('admNewId').value.trim();
+        const name = document.getElementById('admNewName').value.trim();
+        const pass = document.getElementById('admNewPass').value.trim();
+
+        if(!id || !name || !pass) { alert("أكمل حقول حساب الطالب الجديد!"); return; }
+        if(systemDb.studentsList.find(s => s.id === id)) { alert("هذا الآيدي مسجل مسبقاً بطالب آخر!"); return; }
+
+        systemDb.studentsList.push({ id, name, pass, grades: [] });
+        saveData(); adminRefreshSelectors();
+        document.getElementById('admNewId').value = ""; document.getElementById('admNewName').value = ""; document.getElementById('admNewPass').value = "";
+        alert("تم إنشاء وإدراج حساب الطالب بنجاح!");
+    }
+
+    function adminRefreshSelectors() {
+        const select = document.getElementById('admSelectStudent');
+        select.innerHTML = '<option value="">-- اختر طالب --</option>';
+        systemDb.studentsList.forEach(s => { select.innerHTML += `<option value="${s.id}">${s.name}</option>`; });
+        adminSyncTable();
+    }
+
+    function adminSyncTable() {
+        const activeSid = document.getElementById('admSelectStudent').value;
+        const tbody = document.getElementById('admTableRows');
+        tbody.innerHTML = "";
+
+        let targets = activeSid ? systemDb.studentsList.filter(s => s.id === activeSid) : systemDb.studentsList;
+        targets.forEach(s => {
+            s.grades.forEach((g, idx) => {
+                tbody.innerHTML += `<tr>
+                    <td>${s.name}</td>
+                    <td>مرحلة ${g.stage}-فصل ${g.sem}</td>
+                    <td>${g.name}</td>
+                    <td>${g.formative}</td>
+                    <td>${g.midterm}</td>
+                    <td style="color:var(--bologna-blue); font-weight:bold;">${g.final}</td>
+                    <td><strong>${g.formative+g.midterm+g.final}</strong></td>
+                    <td><button onclick="adminDeleteGrade('${s.id}', ${idx})" style="color:red; border:none; background:none; cursor:pointer; font-weight:bold;">حذف</button></td>
+                </tr>`;
+            });
+        });
+    }
+
+    function adminSaveGrades() {
+        const sid = document.getElementById('admSelectStudent').value;
+        const stage = parseInt(document.getElementById('admStage').value);
+        const sem = parseInt(document.getElementById('admSem').value);
+        const name = document.getElementById('admSubName').value.trim();
+        const code = document.getElementById('admSubCode').value.trim();
+        const formative = parseFloat(document.getElementById('admFormative').value) || 0;
+        const midterm = parseFloat(document.getElementById('admMid').value) || 0;
+        const final = parseFloat(document.getElementById('admFinal').value) || 0;
+
+        if(!sid || !name || !code) { alert("أكمل بيانات الرصد أولاً!"); return; }
+
+        let sIdx = systemDb.studentsList.findIndex(s => s.id === sid);
+        systemDb.studentsList[sIdx].grades.push({ stage, sem, name, code, formative, midterm, final });
+        saveData(); adminSyncTable();
+        document.getElementById('admSubName').value = ""; document.getElementById('admSubCode').value = "";
+        document.getElementById('admFormative').value = ""; document.getElementById('admMid').value = ""; document.getElementById('admFinal').value = "";
+        alert("تم رصد درجات الفاينل والمادة بنجاح!");
+    }
+
+    function adminDeleteGrade(sid, idx) {
+        if(confirm("هل أنت متأكد من حذف هذه المادة من سجل الطالب؟")) {
+            let sIdx = systemDb.studentsList.findIndex(s => s.id === sid);
+            systemDb.studentsList[sIdx].grades.splice(idx, 1);
+            saveData(); adminSyncTable();
+        }
+    }
+
+    function saveData() { localStorage.setItem('bologna_system_v8', JSON.stringify(systemDb)); }
+</script>
+
+</body>
+</html>
